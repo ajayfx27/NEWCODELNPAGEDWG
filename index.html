@@ -10,30 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<!-- Meta Pixel Code -->
-<script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '1937007570632312');
-fbq('track', 'PageView');
-</script>
-<noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=1937007570632312&ev=PageView&noscript=1"
-/></noscript>
-<!-- End Meta Pixel Code -->
+<!-- Meta Pixel disabled in preview; production config is pending verified join tracking. -->
 
-<!-- AUTO TELEGRAM REDIRECT -->
-<script>
-setTimeout(function(){
-window.location.href="https://t.me/+yPTw6a-F9ttlZmY1";
-},9000);
-</script>
+<!-- Visitors choose when to open Telegram. No automatic redirect. -->
 
 <style>
 
@@ -417,7 +396,7 @@ scroll-behavior:auto!important;
 GOLD • SILVER • BTC
 </p>
 
-<a href="https://t.me/+yPTw6a-F9ttlZmY1" class="btn" onclick="fbq('track','Lead')">
+<a href="https://t.me/+yPTw6a-F9ttlZmY1" class="btn" id="telegram-join">
 🚀 Join Free Telegram Channel
 </a>
 
@@ -450,5 +429,32 @@ GOLD • SILVER • BTC
 
 </div>
 
+<script>
+(function () {
+  const button = document.getElementById('telegram-join');
+  let pending = false;
+  button.addEventListener('click', async function (event) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    if (pending) return;
+    pending = true;
+    const original = button.href;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 1500);
+    try {
+      const response = await fetch('/api/telegram-click', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id: crypto.randomUUID()}), signal:controller.signal});
+      if (!response.ok) throw new Error('tracking unavailable');
+      const data = await response.json();
+      if (data.invite && /^https:\/\/t\.me\/(?:\+|joinchat\/)[A-Za-z0-9_-]+$/.test(data.invite)) {
+        location.assign(data.invite);
+        return;
+      }
+    } catch (_) {
+      // Joining must remain available even if tracking fails.
+    } finally { clearTimeout(timeout); pending = false; }
+    location.assign(original);
+  });
+})();
+</script>
 </body>
 </html>
