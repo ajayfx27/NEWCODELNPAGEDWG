@@ -432,27 +432,15 @@ GOLD • SILVER • BTC
 <script>
 (function () {
   const button = document.getElementById('telegram-join');
-  let pending = false;
-  button.addEventListener('click', async function (event) {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    if (pending) return;
-    pending = true;
-    const original = button.href;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 1500);
+  button.addEventListener('click', function () {
+    // No redirect interception: the original link opens immediately.
     try {
-      const response = await fetch('/api/telegram-click', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id: crypto.randomUUID()}), signal:controller.signal});
-      if (!response.ok) throw new Error('tracking unavailable');
-      const data = await response.json();
-      if (data.invite && /^https:\/\/t\.me\/(?:\+|joinchat\/)[A-Za-z0-9_-]+$/.test(data.invite)) {
-        location.assign(data.invite);
-        return;
+      const payload = JSON.stringify({id: crypto.randomUUID()});
+      const body = new Blob([payload], {type:'application/json'});
+      if (!navigator.sendBeacon || !navigator.sendBeacon('/api/telegram-click', body)) {
+        fetch('/api/telegram-click', {method:'POST', headers:{'Content-Type':'application/json'}, body:payload, keepalive:true}).catch(()=>{});
       }
-    } catch (_) {
-      // Joining must remain available even if tracking fails.
-    } finally { clearTimeout(timeout); pending = false; }
-    location.assign(original);
+    } catch (_) {}
   });
 })();
 </script>
