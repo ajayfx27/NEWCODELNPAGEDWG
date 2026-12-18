@@ -461,6 +461,34 @@ GOLD • SILVER • BTC
 🚀 Join Free Telegram Channel
 </a>
 
+
+<section id="verified-join" hidden style="margin:12px 0;text-align:left">
+  <button class="btn" id="verify-join-btn" type="button">Continue with Telegram verification</button>
+  <p class="risk">Optional: by choosing verification you agree to linking your Google ad click with a newly verified channel membership for advertising measurement. Your Telegram ID is pseudonymized; click records expire after 90 days. You may use the regular join link without verification.</p>
+  <p id="verify-join-message" class="risk" role="status" aria-live="polite"></p>
+</section>
+<script>
+(function(){
+  const section=document.getElementById('verified-join'), button=document.getElementById('verify-join-btn'), message=document.getElementById('verify-join-message');
+  const p=new URLSearchParams(location.search), click={};
+  for(const name of ['gclid','gbraid','wbraid']) {
+    const value=p.get(name); if(value && /^[A-Za-z0-9_-]{8,512}$/.test(value)){click[name]=value;break;}
+  }
+  if(!Object.keys(click).length)return;
+  section.hidden=false;
+  button.addEventListener('click',async()=>{
+    button.disabled=true; message.textContent='Preparing secure verification…';
+    try {
+      const response=await fetch('/api/google-join?action=start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...click,consent:true})});
+      const data=await response.json();
+      if(!response.ok||!/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\?start=[A-Za-z0-9_-]{32}$/.test(data.url||''))throw Error('Unavailable');
+      // Verification button starts a session only. No Google Ads conversion is sent here; confirmed memberships are recorded server-side.
+      location.assign(data.url);
+    }catch(_){button.disabled=false;message.textContent='Verification is temporarily unavailable. You can still use the regular Telegram link.';}
+  });
+})();
+</script>
+
 <div class="badge">
 🇮🇳 BEST EDUCATIONAL CHENNAL
 </div>
