@@ -457,13 +457,13 @@ scroll-behavior:auto!important;
 GOLD • SILVER • BTC
 </p>
 
-<a href="https://t.me/+yPTw6a-F9ttlZmY1" class="btn" onclick="trackTelegramClick(event, this)">
+<a id="regular-join-btn" href="https://t.me/+yPTw6a-F9ttlZmY1" class="btn" onclick="trackTelegramClick(event, this)">
 🚀 Join Free Telegram Channel
 </a>
 
 
 <section id="verified-join" hidden style="margin:12px 0;text-align:left">
-  <button class="btn" id="verify-join-btn" type="button">Continue with Telegram verification</button>
+  <button class="btn" id="verify-join-btn" type="button">Join Telegram with verification</button>
   <p class="risk">Optional: by choosing verification you agree to linking your Google ad click with a newly verified channel membership for advertising measurement. Your Telegram ID is pseudonymized; click records expire after 90 days. You may use the regular join link without verification.</p>
   <p id="verify-join-message" class="risk" role="status" aria-live="polite"></p>
 </section>
@@ -476,6 +476,8 @@ GOLD • SILVER • BTC
   }
   if(!Object.keys(click).length)return;
   section.hidden=false;
+  const regular=document.getElementById('regular-join-btn');
+  if(regular){regular.before(section);regular.textContent='Join without verification';}
   button.addEventListener('click',async()=>{
     button.disabled=true; message.textContent='Preparing secure verification…';
     try {
