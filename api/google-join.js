@@ -9,7 +9,7 @@ const config = () => ({
   bot:process.env.GOOGLE_JOIN_BOT_TOKEN, username:process.env.GOOGLE_JOIN_BOT_USERNAME,
   chat:process.env.GOOGLE_JOIN_CHAT_ID, invite:process.env.GOOGLE_JOIN_INVITE,
   secret:process.env.GOOGLE_JOIN_WEBHOOK_SECRET, exportKey:process.env.GOOGLE_JOIN_EXPORT_KEY,
-  redisUrl:process.env.UPSTASH_REDIS_REST_URL, redisToken:process.env.UPSTASH_REDIS_REST_TOKEN
+  redisUrl:process.env.GOOGLEJOIN_KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL, redisToken:process.env.GOOGLEJOIN_KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
 });
 const configured = c => c.enabled && c.bot && /^[A-Za-z0-9_]{5,32}$/.test(c.username||'') && /^-\d+$/.test(c.chat||'') && fixedLink(c.invite) && c.secret?.length>=32 && c.exportKey?.length>=32 && c.redisUrl && c.redisToken;
 function equal(a,b){if(typeof a!=='string'||typeof b!=='string')return false;return crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());}
@@ -23,6 +23,10 @@ const makeHandler=(deps={redis,telegram,config,now:()=>Date.now(),token:()=>cryp
   if(!configured(c))return res.status(503).json({error:'verification not configured'});
   const r=(...a)=>deps.redis(c,...a), t=(m,a)=>deps.telegram(c,m,a);
   try{
+    if(req.method==='GET'&&req.query?.action==='health'){
+      const pong=await r('PING'); const bot=await t('getMe',{}); const rights=await t('getChatMember',{chat_id:c.chat,user_id:bot.id});
+      return res.status(200).json({storage:pong==='PONG',bot:bot.username===c.username,channel_admin:rights.status==='administrator'});
+    }
     if(req.method==='POST'&&req.query?.action==='start'){
       if(!req.headers.origin||req.headers.origin!=='https://'+req.headers.host)return res.status(403).json({error:'origin'});
       const click=clickId(req.body);
