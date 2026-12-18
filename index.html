@@ -4,7 +4,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DELHI WALE GURU JI</title>
+<title>DWG Algo Educational</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,11 +28,51 @@ src="https://www.facebook.com/tr?id=1937007570632312&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
 
-<!-- AUTO TELEGRAM REDIRECT -->
+<!-- Google Ads conversion tracking: outbound Telegram button click only -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18534854020"></script>
 <script>
-setTimeout(function(){
-window.location.href="https://t.me/+yPTw6a-F9ttlZmY1";
-},9000);
+window.dataLayer = window.dataLayer || [];
+function gtag(){ dataLayer.push(arguments); }
+gtag('js', new Date());
+gtag('config', 'AW-18534854020', {allow_ad_personalization_signals: false});
+
+let telegramClickPending = false;
+function trackTelegramClick(event, link) {
+  const destination = link.href;
+  const modified = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0;
+  if (telegramClickPending) {
+    if (!modified) event.preventDefault();
+    return;
+  }
+  telegramClickPending = true;
+  // Preserve the existing Meta Lead event (a button click, not a confirmed Telegram join).
+  try { if (typeof fbq === 'function') fbq('track', 'Lead'); } catch (_) {}
+  let timer;
+  let navigated = false;
+  const finish = () => {
+    if (navigated) return;
+    navigated = true;
+    clearTimeout(timer);
+    if (modified) {
+      telegramClickPending = false;
+    } else {
+      window.location.assign(destination);
+    }
+  };
+  if (!modified) event.preventDefault();
+  // Retain a direct-link fallback even if the tag is blocked or offline.
+  timer = setTimeout(finish, 850);
+  try {
+    gtag('event', 'conversion', {
+      send_to: 'AW-18534854020/suoCCMe5ic8dEITbjYZF',
+      value: 1.0,
+      currency: 'INR',
+      event_callback: finish,
+      event_timeout: 750
+    });
+  } catch (_) { finish(); }
+}
+window.addEventListener('pageshow', () => { telegramClickPending = false; });
 </script>
 
 <style>
@@ -417,7 +457,7 @@ scroll-behavior:auto!important;
 GOLD • SILVER • BTC
 </p>
 
-<a href="https://t.me/+yPTw6a-F9ttlZmY1" class="btn" onclick="fbq('track','Lead')">
+<a href="https://t.me/+yPTw6a-F9ttlZmY1" class="btn" onclick="trackTelegramClick(event, this)">
 🚀 Join Free Telegram Channel
 </a>
 
@@ -441,9 +481,9 @@ GOLD • SILVER • BTC
 <p class="risk">
 <strong>Disclaimer:</strong> Trading and investing in financial markets involve significant risk, including loss of capital. We do not provide personalized investment advice or guarantee any returns. Past performance does not guarantee future results.
 </p>
+<p class="risk">This page uses Google Ads and Meta measurement to measure visits and link clicks. A click is not a confirmed Telegram membership. <a style="color:#36bdff" href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a> · <a style="color:#36bdff" href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">Meta Privacy Policy</a></p>
 <div class="ads-tag">
-🔥
-<a href="" target="_blank">Burner Ads</a>
+🔥 Burner Ads
 </div>
 
 
