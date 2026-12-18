@@ -23,22 +23,6 @@ const makeHandler=(deps={redis,telegram,config,now:()=>Date.now(),token:()=>cryp
   if(!configured(c))return res.status(503).json({error:'verification not configured'});
   const r=(...a)=>deps.redis(c,...a), t=(m,a)=>deps.telegram(c,m,a);
   try{
-    if(req.method==='GET'&&req.query?.action==='admin'){
-      res.setHeader('Content-Type','text/html; charset=utf-8');
-      res.setHeader('Content-Security-Policy',"default-src 'none'; form-action 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'");
-      res.setHeader('Referrer-Policy','no-referrer');
-      return res.status(200).send('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Join verification administration</title><style>body{font:16px system-ui;max-width:480px;margin:40px auto;padding:16px}input,button{display:block;padding:12px;margin:12px 0;width:100%;box-sizing:border-box}</style><h1>Join verification</h1><form method="post" action="/api/google-join?action=setup"><label for="key">Administrator key</label><input type="password" id="key" name="key" autocomplete="off" required><button>Register dedicated Telegram webhook</button></form></html>');
-    }
-    if(req.method==='POST'&&req.query?.action==='setup'){
-      const formKey=typeof req.body==='string'?new URLSearchParams(req.body).get('key'):req.body?.key;
-      const correctHost=req.headers.host==='neweducationalpage.vercel.app';
-      const sameOrigin=req.headers.origin==='https://neweducationalpage.vercel.app'||req.headers['sec-fetch-site']==='same-origin';
-      if(!correctHost||!sameOrigin||!equal(formKey,c.exportKey))return res.status(403).json({error:'unauthorized'});
-      const url='https://neweducationalpage.vercel.app/api/google-join?action=webhook';
-      await t('setWebhook',{url,secret_token:c.secret,allowed_updates:['message','chat_member'],drop_pending_updates:false});
-      const info=await t('getWebhookInfo',{});
-      return res.status(200).json({registered:info.url===url,allowed_updates:info.allowed_updates||[],pending_updates:info.pending_update_count});
-    }
     if(req.method==='GET'&&req.query?.action==='health'){
       const pong=await r('PING'); const bot=await t('getMe',{}); const rights=await t('getChatMember',{chat_id:c.chat,user_id:bot.id});
       return res.status(200).json({storage:pong==='PONG',bot:bot.username===c.username,channel_admin:rights.status==='administrator',webhook_registered:(await t('getWebhookInfo',{})).url==='https://neweducationalpage.vercel.app/api/google-join?action=webhook'});
@@ -60,7 +44,10 @@ const makeHandler=(deps={redis,telegram,config,now:()=>Date.now(),token:()=>cryp
       const u=req.body||{}, message=u.message, update=u.chat_member;
       if(message?.chat?.type==='private'&&message.from?.id&&!message.from.is_bot){
         const token=String(message.text||'').match(/^\/start ([A-Za-z0-9_-]{32})$/)?.[1];
-        if(!validToken(token))return res.status(200).json({ignored:true});
+        if(!validToken(token)){
+          await t('sendMessage',{chat_id:message.chat.id,text:'DWG join verification is online. Use the verification button on the landing page to link a new membership. A normal bot start is not counted as a conversion.'});
+          return res.status(200).json({ok:true});
+        }
         const me=await t('getChatMember',{chat_id:c.chat,user_id:message.from.id});
         const user=uid(c,message.from.id);
         if(!member(me)){
@@ -84,6 +71,23 @@ const makeHandler=(deps={redis,telegram,config,now:()=>Date.now(),token:()=>cryp
         return res.status(200).json({ok:true});
       }
       return res.status(200).json({ignored:true});
+    }
+    if(req.method==='GET'&&req.query?.action==='csv'){
+      const expected='Basic '+Buffer.from('googleads:'+c.exportKey,'utf8').toString('base64');
+      if(!equal(req.headers.authorization,expected)){res.setHeader('WWW-Authenticate','Basic realm="Verified join export"');return res.status(401).send('Unauthorized');}
+      const csv=[['gclid','gbraid','wbraid','conversion_date_time','order_id','conversion_name','consent_ad_user_data','consent_ad_personalization']];
+      const ids=await r('ZRANGEBYSCORE',PREFIX+'records',deps.now()-RECORD_TTL*1000,'+inf','LIMIT',0,10000);
+      for(let i=0;i<ids.length;i+=100){
+        const values=await r('MGET',...ids.slice(i,i+100).map(x=>PREFIX+'record:'+x));
+        for(const val of values.filter(Boolean)){
+          const x=typeof val==='string'?JSON.parse(val):val;
+          csv.push([x.gclid||'',x.gbraid||'',x.wbraid||'',x.conversion_date_time,x.order_id,'Telegram Verified Channel Join','GRANTED','DENIED']);
+        }
+      }
+      const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+      res.setHeader('Content-Type','text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition','attachment; filename="telegram-verified-joins.csv"');
+      return res.status(200).send(csv.map(row=>row.map(esc).join(',')).join('\r\n')+'\r\n');
     }
     if(req.method==='GET'&&req.query?.action==='export'){
       if(!equal(req.headers.authorization,'Bearer '+c.exportKey))return res.status(401).json({error:'unauthorized'});
