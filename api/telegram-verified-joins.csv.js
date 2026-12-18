@@ -1,1 +1,0 @@
-const handler=require('./google-join');\nmodule.exports=(req,res)=>{req.query={...req.query,action:'csv'};return handler(req,res);};\n
