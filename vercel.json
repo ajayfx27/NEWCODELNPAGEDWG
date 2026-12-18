@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/telegram-verified-joins.csv",
+      "destination": "/api/google-join?action=csv"
+    }
+  ]
+}
