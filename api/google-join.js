@@ -30,7 +30,10 @@ const makeHandler=(deps={redis,telegram,config,now:()=>Date.now(),token:()=>cryp
       return res.status(200).send('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Join verification administration</title><style>body{font:16px system-ui;max-width:480px;margin:40px auto;padding:16px}input,button{display:block;padding:12px;margin:12px 0;width:100%;box-sizing:border-box}</style><h1>Join verification</h1><form method="post" action="/api/google-join?action=setup"><label for="key">Administrator key</label><input type="password" id="key" name="key" autocomplete="off" required><button>Register dedicated Telegram webhook</button></form></html>');
     }
     if(req.method==='POST'&&req.query?.action==='setup'){
-      if(process.env.VERCEL_ENV!=='production'||req.headers.origin!=='https://neweducationalpage.vercel.app'||!equal(req.body?.key,c.exportKey))return res.status(403).json({error:'unauthorized'});
+      const formKey=typeof req.body==='string'?new URLSearchParams(req.body).get('key'):req.body?.key;
+      const correctHost=req.headers.host==='neweducationalpage.vercel.app';
+      const sameOrigin=req.headers.origin==='https://neweducationalpage.vercel.app'||req.headers['sec-fetch-site']==='same-origin';
+      if(!correctHost||!sameOrigin||!equal(formKey,c.exportKey))return res.status(403).json({error:'unauthorized'});
       const url='https://neweducationalpage.vercel.app/api/google-join?action=webhook';
       await t('setWebhook',{url,secret_token:c.secret,allowed_updates:['message','chat_member'],drop_pending_updates:false});
       const info=await t('getWebhookInfo',{});
